@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LABIRIN SENJA — The Lantern Maze</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231e4d3a'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ffd98a'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: radial-gradient(1200px 700px at 70% -10%, #7a3b5e 0%, #3c2450 42%, #1c1633 78%, #120e24 100%);
+    color: #f6e7c8; overflow: hidden;
+  }
+  #app { width: 1280px; height: 800px; margin: 0 auto; padding: 14px 18px 10px; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 16px; }
+  #title { line-height: 1.02; }
+  #title h1 { font-size: 34px; letter-spacing: 3px; color: #ffd98a; text-shadow: 0 2px 14px rgba(255,170,60,.45); }
+  #title p { font-size: 14.5px; font-style: italic; color: #e8c9a0; letter-spacing: .4px; }
+  #chips { margin-left: auto; display: flex; gap: 9px; }
+  .chip {
+    background: rgba(24,16,44,.72); border: 1px solid rgba(255,205,120,.45); border-radius: 12px;
+    padding: 6px 13px 7px; text-align: center; min-width: 92px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 4px 14px rgba(0,0,0,.35);
+  }
+  .chip .lab { font-size: 10.5px; letter-spacing: 2px; color: #cdb2e0; text-transform: uppercase; }
+  .chip .val { font-size: 23px; font-weight: bold; color: #fff3d6; font-variant-numeric: tabular-nums; line-height: 1.12; }
+  .chip .val small { font-size: 14px; color: #ffcf87; }
+  main { display: flex; gap: 14px; margin-top: 12px; flex: 1; min-height: 0; }
+  #stageWrap {
+    position: relative; border-radius: 16px; padding: 8px;
+    background: linear-gradient(160deg, #4a2c50, #241737 60%, #1a1230);
+    border: 1px solid rgba(255,205,120,.5); box-shadow: 0 14px 40px rgba(0,0,0,.5);
+  }
+  #stage { display: block; border-radius: 10px; cursor: pointer; }
+  #banner {
+    position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+    background: rgba(20,12,38,.88); border: 1px solid #ffcf87; color: #ffe9bb;
+    padding: 9px 22px; border-radius: 999px; font-size: 18px; letter-spacing: .4px;
+    pointer-events: none; white-space: nowrap; box-shadow: 0 6px 24px rgba(0,0,0,.5);
+  }
+  #banner[hidden] { display: none; }
+  aside { width: 308px; display: flex; flex-direction: column; gap: 11px; }
+  .panel {
+    background: rgba(24,16,44,.74); border: 1px solid rgba(255,205,120,.42); border-radius: 14px;
+    padding: 11px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.4);
+  }
+  .panel h2 { font-size: 13px; letter-spacing: 2.4px; color: #ffcf87; text-transform: uppercase; margin-bottom: 7px; }
+  #minimap { display: block; margin: 0 auto; border-radius: 8px; }
+  #mapNote { font-size: 13px; color: #d9c6ee; text-align: center; margin-top: 6px; font-style: italic; }
+  #objective { font-size: 15.5px; line-height: 1.42; color: #f6e7c8; }
+  #objective b { color: #ffd98a; }
+  #keys { font-size: 14px; line-height: 1.55; color: #e6d7f5; }
+  #keys b { color: #fff3d6; background: rgba(255,205,120,.16); border: 1px solid rgba(255,205,120,.4);
+    border-radius: 5px; padding: 0 6px; font-family: Georgia, serif; }
+  #buttons { display: flex; gap: 8px; }
+  button {
+    flex: 1; font-family: Georgia, serif; font-size: 15.5px; font-weight: bold; cursor: pointer;
+    color: #2a1a08; background: linear-gradient(180deg, #ffe1a0, #f2b95c);
+    border: 1px solid #a8742a; border-radius: 10px; padding: 9px 4px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.4);
+  }
+  button:hover { filter: brightness(1.07); }
+  footer { margin-top: 9px; display: flex; justify-content: space-between; font-size: 13.5px; color: #c9aede; font-style: italic; }
+  #overlay {
+    position: fixed; inset: 0; background: rgba(10,6,24,.55); display: flex;
+    align-items: center; justify-content: center; z-index: 5;
+  }
+  #overlay[hidden] { display: none; }
+  #card {
+    width: 560px; text-align: center; border-radius: 20px; padding: 34px 44px 30px;
+    background: linear-gradient(165deg, #3d2456, #20143c 70%);
+    border: 2px solid #ffcf87; box-shadow: 0 24px 70px rgba(0,0,0,.65);
+  }
+  #card h2 { font-size: 40px; letter-spacing: 2px; color: #ffd98a; }
+  #card .stars { font-size: 46px; color: #ffcf4d; letter-spacing: 10px; text-shadow: 0 0 22px rgba(255,190,60,.8); margin: 6px 0 2px; }
+  #card p { font-size: 18px; line-height: 1.55; color: #f6e7c8; }
+  #card .stats { display: flex; gap: 10px; justify-content: center; margin: 16px 0 6px; }
+  #card .stats .chip { min-width: 118px; }
+  #card button { margin-top: 16px; padding: 11px 30px; flex: none; font-size: 17px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="title">
+      <h1>LABIRIN SENJA</h1>
+      <p>The Lantern Maze — find the golden key, light the way out</p>
+    </div>
+    <div id="chips">
+      <div class="chip"><div class="lab">Level</div><div class="val" id="hudLevel">1 / 3</div></div>
+      <div class="chip"><div class="lab">Time</div><div class="val" id="hudTime">0:00.0</div></div>
+      <div class="chip"><div class="lab">Steps</div><div class="val" id="hudSteps">0</div></div>
+      <div class="chip"><div class="lab">Fireflies</div><div class="val" id="hudFlies">0<small> / 5</small></div></div>
+      <div class="chip"><div class="lab">Key</div><div class="val" id="hudKey">—</div></div>
+      <div class="chip"><div class="lab">Best</div><div class="val" id="hudBest">—</div></div>
+    </div>
+  </header>
+  <main>
+    <div id="stageWrap">
+      <canvas id="stage" width="892" height="640"></canvas>
+      <div id="banner" hidden></div>
+    </div>
+    <aside>
+      <section class="panel">
+        <h2>Map — fills as you explore</h2>
+        <canvas id="minimap" width="272" height="188"></canvas>
+        <div id="mapNote">Explored 0% · ★ is the exit gate</div>
+      </section>
+      <section class="panel">
+        <h2>Your errand</h2>
+        <p id="objective">Take the <b>golden key</b>, gather <b>fireflies</b> for stars, then slip out through the <b>glowing EXIT gate</b>. Beware the violet guardian — its touch sends you back to the start, +5s.</p>
+      </section>
+      <section class="panel">
+        <h2>Controls</h2>
+        <p id="keys"><b>W A S D</b> / <b>← ↑ ↓ →</b> walk · <b>click</b> a corridor to pathfind there<br>
+        <b>R</b> restart · <b>P</b> pause · <b>H</b> help · <b>M</b> mute · <b>Enter</b> next level</p>
+      </section>
+      <div id="buttons">
+        <button id="btnRestart" type="button">↺ Restart</button>
+        <button id="btnPause" type="button">❚❚ Pause</button>
+        <button id="btnSound" type="button">♪ Sound on</button>
+      </div>
+    </aside>
+  </main>
+  <footer>
+    <span>A dusk garden in the old town — every wrong turn costs time and steps.</span>
+    <span id="footRight">Level 1 · Taman Kecil</span>
+  </footer>
+</div>
+<div id="overlay" hidden>
+  <div id="card">
+    <h2 id="cardTitle">You found the way out!</h2>
+    <div class="stars" id="cardStars">★★★</div>
+    <p id="cardText">The gate swings open onto the evening street.</p>
+    <div class="stats">
+      <div class="chip"><div class="lab">Time</div><div class="val" id="cardTime">0:00</div></div>
+      <div class="chip"><div class="lab">Steps</div><div class="val" id="cardSteps">0</div></div>
+      <div class="chip"><div class="lab">Fireflies</div><div class="val" id="cardFlies">0</div></div>
+    </div>
+    <button id="cardButton" type="button">Next level →</button>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
